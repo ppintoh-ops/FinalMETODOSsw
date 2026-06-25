@@ -1,0 +1,10 @@
+# Carpetas de compilación de Java y Maven
+target/
+
+# Configuraciones propias de IntelliJ IDEA
+.idea/
+*.iml
+
+# Bases de datos locales
+*.db
+formalmodel.db
