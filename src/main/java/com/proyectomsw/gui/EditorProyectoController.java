@@ -105,7 +105,23 @@ public class EditorProyectoController {
         });
 
         nodoEstado.setOnMouseClicked(e -> {
-            e.consume(); // Evita que se cree otro nodo al soltar el clic
+            if (e.getButton() == MouseButton.MIDDLE) {
+
+
+                lienzo.getChildren().removeIf(nodo ->
+                        nodoEstado.equals(nodo.getProperties().get("origen")) ||
+                                nodoEstado.equals(nodo.getProperties().get("destino"))
+                );
+
+
+                lienzo.getChildren().remove(nodoEstado);
+
+              
+                if (estadoOrigenParaTransicion == nodoEstado) {
+                    estadoOrigenParaTransicion = null;
+                }
+            }
+            e.consume();
         });
 
         // 6. Finalmente, agregamos el grupo completo al lienzo
