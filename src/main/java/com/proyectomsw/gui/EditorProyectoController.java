@@ -8,6 +8,8 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.shape.Line;
 import javafx.stage.Stage;
 import java.io.IOException;
 import javafx.scene.layout.Pane;
@@ -18,6 +20,8 @@ import javafx.scene.Group;
 import javafx.scene.text.Text;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.shape.Polygon;
+import javafx.beans.value.ChangeListener;
 
 public class EditorProyectoController {
 
@@ -29,6 +33,7 @@ public class EditorProyectoController {
     private double offsetArrastreY;
     private int contadorEstados = 1;
     private Proyecto proyectoActual;
+    private Group estadoOrigenParaTransicion = null;
 
 
     public void setProyecto(Proyecto proyecto) {
@@ -36,71 +41,120 @@ public class EditorProyectoController {
         tituloProyecto.setText("Lienzo de Modelado: " + proyecto.getNombre());
     }
 
-    // Acción para el botón de regresar
+
     @FXML
     public void volverAlMenu(ActionEvent event) {
         try {
-            // Volvemos a cargar la ventana principal
+
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/VentanaPrincipal.fxml"));
             Parent raiz = loader.load();
 
-            // Obtenemos la ventana actual y cambiamos la escena
+
             Stage escenario = (Stage) ((Node) event.getSource()).getScene().getWindow();
             escenario.setScene(new Scene(raiz, 800, 600));
         } catch (IOException e) {
-            System.out.println("❌ Error al volver al menú: " + e.getMessage());
+            System.out.println(" Error al volver al menú: " + e.getMessage());
         }
     }
 
 
     @FXML
     public void clicEnLienzo(MouseEvent event) {
-        if (event.isConsumed()) {
+        if (event.isConsumed() || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
 
         double posicionX = event.getX();
         double posicionY = event.getY();
+        double radio = 20.0;
 
-        // 1. Creamos el contenedor "Grupo" que unirá al círculo y al texto
+
+        if (posicionX < radio || posicionX > lienzo.getWidth() - radio ||
+                posicionY < radio || posicionY > lienzo.getHeight() - radio) {
+            return;
+        }
+
         Group nodoEstado = new Group();
 
-        // 2. Creamos el círculo centrado en el origen (0,0) del grupo
-        Circle circulo = new Circle(0, 0, 20);
+        Circle circulo = new Circle(0, 0, radio);
         circulo.setFill(Color.web("#3498db"));
         circulo.setStroke(Color.web("#2980b9"));
         circulo.setStrokeWidth(2);
 
-        // 3. Creamos el texto con el identificador del estado (Ej: E1, E2...)
-        Text texto = new Text("E" + contadorEstados++);
+        Circle circuloInterno = new Circle(0, 0, radio - 5);
+        circuloInterno.setFill(Color.TRANSPARENT);
+        circuloInterno.setStroke(Color.web("#2980b9"));
+        circuloInterno.setStrokeWidth(2);
+        circuloInterno.setVisible(false);
+        circuloInterno.setMouseTransparent(true);
+
+
+        Text texto = new Text("E" + contadorEstados);
         texto.setFont(Font.font("System", FontWeight.BOLD, 12));
         texto.setFill(Color.WHITE);
-
-        // Pequeño ajuste para centrar visualmente el texto dentro del círculo
         texto.setX(-7);
         texto.setY(4);
 
-        // 4. Metemos el círculo y el texto dentro del grupo
-        nodoEstado.getChildren().addAll(circulo, texto);
+        if(contadorEstados == 1){
+            Line flechaInicioLinea = new Line(-45, 0, -20, 0);
+            flechaInicioLinea.setStroke(Color.web("#2c3e50"));
+            flechaInicioLinea.setStrokeWidth(2);
 
-        // 5. Posicionamos el grupo completo en las coordenadas del clic
+            Polygon puntaInicio = new Polygon(
+                    -20, 0,
+                            -28, 5,
+                            -28, -5
+            );
+            puntaInicio.setFill(Color.web("#2c3e50"));
+
+            nodoEstado.getChildren().addAll(flechaInicioLinea, puntaInicio);
+        }
+
+        contadorEstados++;
+
+        nodoEstado.getChildren().addAll(circulo, texto);
         nodoEstado.setLayoutX(posicionX);
         nodoEstado.setLayoutY(posicionY);
 
-        // --- LÓGICA DE ARRASTRE PARA EL GRUPO COMPLETO ---
         nodoEstado.setCursor(javafx.scene.Cursor.HAND);
 
         nodoEstado.setOnMousePressed(e -> {
-            // Guardamos la distancia entre el grupo y el mouse usando coordenadas de la escena
-            offsetArrastreX = nodoEstado.getLayoutX() - e.getSceneX();
-            offsetArrastreY = nodoEstado.getLayoutY() - e.getSceneY();
+            if (e.getButton() == MouseButton.PRIMARY) {
+                offsetArrastreX = nodoEstado.getLayoutX() - e.getSceneX();
+                offsetArrastreY = nodoEstado.getLayoutY() - e.getSceneY();
+            }
+            else if (e.getButton() == MouseButton.SECONDARY) {
+                if (estadoOrigenParaTransicion == null) {
+                    estadoOrigenParaTransicion = nodoEstado;
+                    circulo.setStroke(Color.web("#e74c3c"));
+                } else {
+                    if (estadoOrigenParaTransicion != nodoEstado) {
+                        crearTransicion(estadoOrigenParaTransicion, nodoEstado);
+                    }
+                    Circle circuloOrigen = (Circle) estadoOrigenParaTransicion.getChildren().get(0);
+                    circuloOrigen.setStroke(Color.web("#2980b9"));
+                    estadoOrigenParaTransicion = null;
+                }
+            }
             e.consume();
         });
 
         nodoEstado.setOnMouseDragged(e -> {
-            // Movemos el grupo completo (el círculo y el texto se moverán juntos)
-            nodoEstado.setLayoutX(e.getSceneX() + offsetArrastreX);
-            nodoEstado.setLayoutY(e.getSceneY() + offsetArrastreY);
+            if (e.getButton() == MouseButton.PRIMARY) {
+                double nuevaX = e.getSceneX() + offsetArrastreX;
+                double nuevaY = e.getSceneY() + offsetArrastreY;
+
+
+                double limiteDerecho = lienzo.getWidth() - radio;
+                double limiteInferior = lienzo.getHeight() - radio;
+
+
+                nuevaX = Math.max(radio, Math.min(nuevaX, limiteDerecho));
+                nuevaY = Math.max(radio, Math.min(nuevaY, limiteInferior));
+
+                nodoEstado.setLayoutX(nuevaX);
+                nodoEstado.setLayoutY(nuevaY);
+            }
             e.consume();
         });
 
@@ -116,7 +170,7 @@ public class EditorProyectoController {
 
                 lienzo.getChildren().remove(nodoEstado);
 
-              
+
                 if (estadoOrigenParaTransicion == nodoEstado) {
                     estadoOrigenParaTransicion = null;
                 }
@@ -124,7 +178,95 @@ public class EditorProyectoController {
             e.consume();
         });
 
-        // 6. Finalmente, agregamos el grupo completo al lienzo
         lienzo.getChildren().add(nodoEstado);
     }
-}
+    private void crearTransicion(Group origen, Group destino) {
+        Line linea = new Line();
+        linea.setStroke(Color.web("#2c3e50"));
+        linea.setStrokeWidth(2);
+
+
+        Polygon puntaFlecha = new Polygon();
+        puntaFlecha.setFill(Color.web("#2c3e50"));
+
+        ChangeListener<Number> actualizadorFlecha = (observable, oldValue, newValue) -> {
+            double inicioX = origen.getLayoutX();
+            double inicioY = origen.getLayoutY();
+            double finX = destino.getLayoutX();
+            double finY = destino.getLayoutY();
+
+            double distancia = Math.hypot(finX - inicioX, finY - inicioY);
+
+
+            if (distancia < 40) return;
+
+
+            double theta = Math.atan2(finY - inicioY, finX - inicioX);
+
+
+            double radio = 20.0;
+
+
+            double puntaX = finX - radio * Math.cos(theta);
+            double puntaY = finY - radio * Math.sin(theta);
+
+
+            double largoFlecha = 12.0;
+            double anchoFlecha = 6.0;
+
+            double baseMediaX = puntaX - largoFlecha * Math.cos(theta);
+            double baseMediaY = puntaY - largoFlecha * Math.sin(theta);
+
+
+            double esq1X = baseMediaX + anchoFlecha * Math.cos(theta + Math.PI / 2);
+            double esq1Y = baseMediaY + anchoFlecha * Math.sin(theta + Math.PI / 2);
+
+            double esq2X = baseMediaX + anchoFlecha * Math.cos(theta - Math.PI / 2);
+            double esq2Y = baseMediaY + anchoFlecha * Math.sin(theta - Math.PI / 2);
+
+            puntaFlecha.getPoints().setAll(
+                    puntaX, puntaY,
+                    esq1X, esq1Y,
+                    esq2X, esq2Y
+            );
+
+
+            linea.setStartX(inicioX + radio * Math.cos(theta));
+            linea.setStartY(inicioY + radio * Math.sin(theta));
+            linea.setEndX(baseMediaX);
+            linea.setEndY(baseMediaY);
+        };
+
+
+        origen.layoutXProperty().addListener(actualizadorFlecha);
+        origen.layoutYProperty().addListener(actualizadorFlecha);
+        destino.layoutXProperty().addListener(actualizadorFlecha);
+        destino.layoutYProperty().addListener(actualizadorFlecha);
+
+
+        actualizadorFlecha.changed(null, null, null);
+
+        linea.getProperties().put("origen", origen);
+        linea.getProperties().put("destino", destino);
+        puntaFlecha.getProperties().put("origen", origen);
+        puntaFlecha.getProperties().put("destino", destino);
+
+        lienzo.getChildren().add(0, puntaFlecha);
+        lienzo.getChildren().add(0, linea);
+    }
+
+    @FXML
+    public void limpiarLienzo() {
+
+        lienzo.getChildren().clear();
+
+
+        contadorEstados = 1;
+
+
+        estadoOrigenParaTransicion = null;
+    }
+
+    }
+
+

@@ -6,11 +6,10 @@ public class Proyecto {
     private String descripcion;
     private String fechaCreacion;
 
-    // Constructor vacío
+
     public Proyecto() {
     }
 
-    // Constructor con datos
     public Proyecto(int id, String nombre, String descripcion, String fechaCreacion) {
         this.id = id;
         this.nombre = nombre;
@@ -18,7 +17,7 @@ public class Proyecto {
         this.fechaCreacion = fechaCreacion;
     }
 
-    // Getters y Setters
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 

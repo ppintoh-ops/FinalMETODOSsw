@@ -6,17 +6,17 @@ import javafx.application.Application;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("🚀 Iniciando FormalModel Sim...");
+        System.out.println(" Iniciando FormalModel Sim...");
 
-        // 1. Inicializamos la base de datos en segundo plano
+
         ConexionDB.conectar();
 
-        // 2. Lanzamos la interfaz gráfica de JavaFX
-        System.out.println("🖥️ Abriendo ventana principal...");
+
+        System.out.println(" Abriendo ventana principal...");
         Application.launch(VentanaPrincipal.class, args);
 
-        // 3. Esto se ejecutará cuando el usuario cierre la ventana con la 'X'
+
         ConexionDB.desconectar();
-        System.out.println("👋 Aplicación cerrada correctamente.");
+        System.out.println(" Aplicación cerrada correctamente.");
     }
 }

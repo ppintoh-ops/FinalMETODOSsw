@@ -14,13 +14,13 @@ public class ConexionDB {
         if (conexion == null) {
             try {
                 conexion = DriverManager.getConnection(URL);
-                System.out.println("✅ Conexión a SQLite establecida correctamente.");
+                System.out.println(" Conexión a SQLite establecida correctamente.");
 
                 // Llamamos a la creación de tablas justo después de conectar
                 inicializarBaseDeDatos();
 
             } catch (SQLException e) {
-                System.out.println("❌ Error al conectar a la base de datos.");
+                System.out.println(" Error al conectar a la base de datos.");
                 e.printStackTrace();
             }
         }
@@ -31,14 +31,14 @@ public class ConexionDB {
         try {
             if (conexion != null && !conexion.isClosed()) {
                 conexion.close();
-                System.out.println("🔌 Conexión a SQLite cerrada.");
+                System.out.println(" Conexión a SQLite cerrada.");
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
     }
 
-    // Método para crear las tablas necesarias si no existen
+
     private static void inicializarBaseDeDatos() {
         String sqlProyecto = """
             CREATE TABLE IF NOT EXISTS Proyecto (
@@ -98,19 +98,19 @@ public class ConexionDB {
             """;
 
         try (Statement stmt = conexion.createStatement()) {
-            // Habilitamos las claves foráneas en SQLite
+
             stmt.execute("PRAGMA foreign_keys = ON;");
 
-            // Ejecutamos la creación de tablas
+
             stmt.execute(sqlProyecto);
             stmt.execute(sqlEstado);
             stmt.execute(sqlTransicion);
             stmt.execute(sqlPropiedad);
             stmt.execute(sqlHistorial);
 
-            System.out.println("🗄️ Tablas de la base de datos verificadas/creadas con éxito.");
+            System.out.println("️ Tablas de la base de datos verificadas/creadas con éxito.");
         } catch (SQLException e) {
-            System.out.println("❌ Error al inicializar las tablas de la base de datos.");
+            System.out.println(" Error al inicializar las tablas de la base de datos.");
             e.printStackTrace();
         }
     }

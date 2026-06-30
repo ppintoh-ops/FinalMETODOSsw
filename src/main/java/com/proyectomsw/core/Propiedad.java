@@ -5,7 +5,7 @@ public class Propiedad {
     private int proyectoId;
     private String nombrePropiedad;
     private String expresion;
-    private Integer estadoEspecificoId; // Usamos Integer por si es NULL (aplica a todo el proyecto)
+    private Integer estadoEspecificoId;
 
     public Propiedad() {
     }
@@ -18,7 +18,7 @@ public class Propiedad {
         this.estadoEspecificoId = estadoEspecificoId;
     }
 
-    // Getters y Setters
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
